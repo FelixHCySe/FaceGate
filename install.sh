@@ -25,7 +25,8 @@ sudo apt-get install -y python3-picamera2 python3-gpiozero python3-venv python3-
 ok "Systempakete installiert"
 
 step "2/6 Kamera prüfen"
-if command -v rpicam-hello >/dev/null && rpicam-hello --list-cameras 2>&1 | grep -q "Available cameras"; then
+CAMS="$(rpicam-hello --list-cameras 2>&1 || true)"
+if printf '%s' "$CAMS" | grep -q "Available cameras"; then
   ok "Kamera gefunden"
 else
   warn "Keine Kamera gefunden – Kabel prüfen (Pi 5 braucht 22-auf-15-Pin). Installation läuft trotzdem weiter."
