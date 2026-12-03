@@ -1,53 +1,84 @@
 {% extends "base.html" %}
+{% set perms = person.permissions if person else [] %}
+{% set others = perms|reject('equalto', door_permission)|list %}
 {% block content %}
+<a class="btn-plain" href="{{ url_for('persons') }}" style="text-decoration:none">‹ Personen</a>
 <h1>{{ person.name if person else 'Neue Person' }}</h1>
 
 <div class="grid">
-  <div class="card">
-    <form method="post" enctype="multipart/form-data"
-          action="{{ url_for('person_edit', person_id=person.id) if person else url_for('person_new') }}">
-      <input type="hidden" name="csrf" value="{{ csrf_token }}">
-      <label>Name</label>
-      <input type="text" name="name" required value="{{ person.name if person else form.get('name', '') }}">
-      <label>Geburtsdatum</label>
-      <input type="date" name="birthdate" value="{{ person.birthdate or '' if person else form.get('birthdate', '') }}">
-      <label>Berechtigungen (kommagetrennt) – „{{ door_permission }}" öffnet die Tür</label>
-      <input type="text" name="permissions" placeholder="{{ door_permission }}, labor, serverraum"
-             value="{{ person.permissions|join(', ') if person else form.get('permissions', '') }}">
+  <form method="post" enctype="multipart/form-data"
+        action="{{ url_for('person_edit', person_id=person.id) if person else url_for('person_new') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_token }}">
+
+    <div class="section-title" style="margin-top:0">Angaben</div>
+    <div class="glass list">
+      <label class="row"><span class="label">Name</span>
+        <input type="text" name="name" required placeholder="Vor- und Nachname"
+               value="{{ person.name if person else form.get('name', '') }}"></label>
+      <label class="row"><span class="label">Geburtsdatum</span>
+        <input type="date" name="birthdate"
+               value="{{ (person.birthdate or '') if person else form.get('birthdate', '') }}"></label>
+    </div>
+    <p class="footnote">Das Alter wird automatisch aus dem Geburtsdatum berechnet.</p>
+
+    <div class="section-title">Berechtigungen</div>
+    <div class="glass list">
+      <label class="row"><span class="label">Türzugang<small>Öffnet die Tür, wenn die Person erkannt wird</small></span>
+        <span class="switch"><input type="checkbox" name="door_access" value="1"
+          {{ 'checked' if (door_permission in perms if person else form.get('door_access')) }}><span class="slider"></span></span></label>
       {% if person %}
-        <label><input type="checkbox" name="active" value="1" {{ 'checked' if person.active }}> aktiv (wird erkannt)</label>
-      {% else %}
-        <label>Fotos (mehrere aus verschiedenen Winkeln = bessere Erkennung)</label>
-        <input type="file" name="photos" accept="image/*" multiple>
-        <label><input type="checkbox" name="from_camera" value="1"> zusätzlich aktuelles Kamerabild verwenden</label>
+      <label class="row"><span class="label">Aktiv<small>Gesperrte Personen werden wie Unbekannte behandelt</small></span>
+        <span class="switch"><input type="checkbox" name="active" value="1" {{ 'checked' if person.active }}><span class="slider"></span></span></label>
       {% endif %}
-      <div class="row"><button>{{ 'Speichern' if person else 'Anlegen' }}</button>
-        <a class="btn secondary" href="{{ url_for('persons') }}">Zurück</a></div>
-    </form>
-  </div>
+      <label class="row"><span class="label">Weitere</span>
+        <input type="text" name="permissions" placeholder="z. B. labor, serverraum"
+               value="{{ others|join(', ') if person else form.get('permissions', '') }}"></label>
+    </div>
+
+    {% if not person %}
+    <div class="section-title">Gesicht</div>
+    <div class="glass list">
+      <label class="row"><span class="label">Aktuelles Kamerabild verwenden<small>Person steht gerade vor der Kamera</small></span>
+        <span class="switch"><input type="checkbox" name="from_camera" value="1" checked><span class="slider"></span></span></label>
+      <div class="row"><span class="label">Fotos hochladen</span>
+        <input type="file" name="photos" accept="image/*" multiple></div>
+    </div>
+    <p class="footnote">Mehrere Proben aus leicht unterschiedlichen Winkeln verbessern die Erkennung.</p>
+    {% endif %}
+
+    <div class="actions"><button>{{ 'Speichern' if person else 'Anlegen' }}</button></div>
+  </form>
 
   {% if person %}
-  <div class="card">
-    <div class="muted">Gesichtsproben</div>
-    <div class="status {{ 'err' if person.samples == 0 }}">{{ person.samples }}</div>
+  <div>
+    <div class="section-title" style="margin-top:0">Gesichtsproben</div>
+    <div class="glass pad" style="text-align:center">
+      <div style="font-size:44px;font-weight:700;letter-spacing:-0.03em;color:{{ 'var(--red)' if person.samples == 0 else 'var(--text)' }}">{{ person.samples }}</div>
+      <div class="muted">{{ 'Probe' if person.samples == 1 else 'Proben' }} gespeichert</div>
+    </div>
+
     <form method="post" enctype="multipart/form-data" action="{{ url_for('person_samples', person_id=person.id) }}">
       <input type="hidden" name="csrf" value="{{ csrf_token }}">
-      <label>Weitere Fotos hochladen</label>
-      <input type="file" name="photos" accept="image/*" multiple>
-      <label><input type="checkbox" name="from_camera" value="1"> aktuelles Kamerabild verwenden</label>
-      <div class="row"><button class="secondary">Proben hinzufügen</button></div>
+      <div class="glass list" style="margin-top:14px">
+        <label class="row"><span class="label">Aktuelles Kamerabild</span>
+          <span class="switch"><input type="checkbox" name="from_camera" value="1" checked><span class="slider"></span></span></label>
+        <div class="row"><span class="label">Fotos</span><input type="file" name="photos" accept="image/*" multiple></div>
+      </div>
+      <div class="actions"><button class="block">Probe hinzufügen</button></div>
     </form>
-    <form method="post" action="{{ url_for('person_samples', person_id=person.id) }}"
-          onsubmit="return confirm('Alle Gesichtsproben löschen?')">
-      <input type="hidden" name="csrf" value="{{ csrf_token }}">
-      <input type="hidden" name="reset" value="1">
-      <div class="row"><button class="secondary">Proben zurücksetzen</button></div>
-    </form>
-    <form method="post" action="{{ url_for('person_delete', person_id=person.id) }}"
-          onsubmit="return confirm('Person und alle Gesichtsdaten endgültig löschen?')">
-      <input type="hidden" name="csrf" value="{{ csrf_token }}">
-      <div class="row"><button class="danger">Person löschen</button></div>
-    </form>
+
+    <div class="actions">
+      <form method="post" action="{{ url_for('person_samples', person_id=person.id) }}" style="flex:1"
+            onsubmit="return confirm('Alle Gesichtsproben löschen?')">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}"><input type="hidden" name="reset" value="1">
+        <button class="secondary block">Proben zurücksetzen</button>
+      </form>
+      <form method="post" action="{{ url_for('person_delete', person_id=person.id) }}" style="flex:1"
+            onsubmit="return confirm('Person und alle Gesichtsdaten endgültig löschen?')">
+        <input type="hidden" name="csrf" value="{{ csrf_token }}">
+        <button class="danger block">Person löschen</button>
+      </form>
+    </div>
   </div>
   {% endif %}
 </div>

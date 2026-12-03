@@ -1,63 +1,89 @@
 {% extends "base.html" %}
 {% block content %}
+<h1>Live</h1>
 <div class="grid">
-  <div class="card">
+  <div class="glass live-wrap">
     <img class="live" src="{{ url_for('stream') }}" alt="Live-Bild">
   </div>
-  <div class="card">
-    <div class="muted">Tür</div>
-    <div id="door" class="status">–</div>
-    <div class="muted" id="fps"></div>
-    <h2>Gerade erkannt</h2>
-    <div id="faces" class="muted">–</div>
+
+  <div>
+    <div class="glass big-status">
+      <div id="door-icon" class="big-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="11" width="14" height="10" rx="2"/><path id="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/>
+        </svg>
+      </div>
+      <div>
+        <div class="muted" style="font-size:13px">Tür</div>
+        <div id="door" class="title">–</div>
+      </div>
+      <span id="fps" class="pill" style="margin-left:auto">– FPS</span>
+    </div>
+
+    <div class="section-title">Gerade erkannt</div>
+    <div id="faces" class="glass list">
+      <div class="row"><span class="muted">–</span></div>
+    </div>
   </div>
 </div>
 
-<h2>Letzte Ereignisse</h2>
-<div class="card">
-  <table>
-    <tr><th>Zeit</th><th>Name</th><th>Zutritt</th><th>Hinweis</th></tr>
-    {% for e in log %}
-    <tr>
-      <td>{{ e.ts.replace('T', ' ') }}</td>
-      <td>{{ e.name }}</td>
-      <td class="{{ 'ok' if e.granted else 'err' }}">{{ 'ja' if e.granted else 'nein' }}</td>
-      <td class="muted">{{ e.note }}</td>
-    </tr>
-    {% else %}
-    <tr><td colspan="4" class="muted">Noch keine Einträge</td></tr>
-    {% endfor %}
-  </table>
+<div class="section-title">Letzte Ereignisse</div>
+<div class="glass list">
+  {% for e in log %}
+  <div class="row">
+    <div class="label">{{ e.name }}<small>{{ e.ts.replace('T', ' ') }} · {{ e.note }}</small></div>
+    <span class="pill {{ 'on' if e.granted else ('off' if e.person_id is none else '') }}">{{ 'Zutritt' if e.granted else 'Kein Zutritt' }}</span>
+  </div>
+  {% else %}
+  <div class="row"><span class="muted">Noch keine Einträge</span></div>
+  {% endfor %}
 </div>
 
 <script>
+const SHACKLE_CLOSED = "M8 11V7a4 4 0 0 1 8 0v4";
+const SHACKLE_OPEN = "M8 11V7a4 4 0 0 1 7.5-1.9";
+
+function row(face) {
+  const div = document.createElement("div");
+  div.className = "row has-icon";
+  const av = document.createElement("div");
+  av.className = "avatar" + (face.person_id === null ? "" : (face.granted ? " green" : " blue"));
+  av.textContent = face.person_id === null ? "?" : (face.name.trim()[0] || "?").toUpperCase();
+  const label = document.createElement("div");
+  label.className = "label";
+  label.textContent = face.name;
+  const small = document.createElement("small");
+  small.textContent = face.person_id === null
+    ? "Ähnlichkeit " + face.score.toFixed(2)
+    : (face.age !== null ? face.age + " Jahre · " : "") +
+      (face.permissions.length ? face.permissions.join(", ") : "keine Rechte");
+  label.appendChild(small);
+  const pill = document.createElement("span");
+  pill.className = "pill " + (face.person_id === null ? "off" : (face.granted ? "on" : "warn"));
+  pill.textContent = face.person_id === null ? "Unbekannt" : (face.granted ? "Zutritt" : "Kein Türrecht");
+  div.append(av, label, pill);
+  return div;
+}
+
 async function refresh() {
   try {
     const r = await fetch("{{ url_for('api_status') }}");
     if (!r.ok) return;
     const s = await r.json();
-    const door = document.getElementById("door");
-    door.textContent = s.door_open ? "offen" : "zu";
-    door.className = "status " + (s.door_open ? "ok" : "");
+    document.getElementById("door").textContent = s.door_open ? "Offen" : "Geschlossen";
+    document.getElementById("door-icon").classList.toggle("open", s.door_open);
+    document.getElementById("shackle").setAttribute("d", s.door_open ? SHACKLE_OPEN : SHACKLE_CLOSED);
     document.getElementById("fps").textContent = s.fps + " FPS";
     const box = document.getElementById("faces");
-    box.innerHTML = "";
-    if (!s.faces.length) { box.textContent = "niemand"; return; }
-    for (const f of s.faces) {
-      const div = document.createElement("div");
-      div.style.marginBottom = "10px";
-      const name = document.createElement("strong");
-      name.textContent = f.name;
-      name.className = f.person_id === null ? "err" : (f.granted ? "ok" : "");
-      div.appendChild(name);
-      const info = document.createElement("div");
-      info.className = "muted";
-      info.textContent = (f.age !== null ? "Alter " + f.age + " · " : "") +
-        (f.permissions.length ? f.permissions.join(", ") : "keine Rechte") +
-        " · " + f.score.toFixed(2);
-      div.appendChild(info);
-      box.appendChild(div);
+    box.replaceChildren();
+    if (!s.faces.length) {
+      const empty = document.createElement("div");
+      empty.className = "row";
+      empty.innerHTML = '<span class="muted">Niemand im Bild</span>';
+      box.appendChild(empty);
+      return;
     }
+    s.faces.forEach(f => box.appendChild(row(f)));
   } catch (e) {}
 }
 refresh(); setInterval(refresh, 1000);

@@ -1,17 +1,18 @@
 {% extends "base.html" %}
 {% block title %}Anmelden – FaceGate{% endblock %}
 {% block content %}
-<div class="card" style="max-width:380px;margin:60px auto">
-  <h1>FaceGate</h1>
+<div class="glass pad" style="max-width:380px;margin:12vh auto 0;padding:32px 28px;text-align:center">
+  <div class="brand-dot" style="width:64px;height:64px;border-radius:20px;margin:0 auto 18px"></div>
+  <h1 style="margin:0 0 6px">FaceGate</h1>
   {% if no_password %}
-    <p class="err">Es ist noch kein Admin-Passwort gesetzt.</p>
-    <p class="muted">Auf dem Pi ausführen:<br><code>python cli.py set-password</code></p>
+    <p class="muted">Es ist noch kein Admin-Passwort gesetzt. Auf dem Pi ausführen:</p>
+    <p><code>python cli.py set-password</code></p>
   {% else %}
+  <p class="muted" style="margin:0 0 22px">Melde dich an, um fortzufahren.</p>
   <form method="post">
     <input type="hidden" name="csrf" value="{{ csrf_token }}">
-    <label>Admin-Passwort</label>
-    <input type="password" name="password" autofocus required>
-    <div class="row"><button>Anmelden</button></div>
+    <input class="field" type="password" name="password" placeholder="Passwort" autofocus required>
+    <button class="block" style="margin-top:14px">Anmelden</button>
   </form>
   {% endif %}
 </div>

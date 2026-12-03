@@ -14,6 +14,7 @@ from flask import (Flask, Response, abort, flash, jsonify, redirect, render_temp
 from werkzeug.security import check_password_hash
 
 import config
+from database import parse_permissions
 from recognizer import FaceEngine
 
 
@@ -168,7 +169,12 @@ def create_app(db, state):
                 return None, "Ungültiges Geburtsdatum"
         if not name:
             return None, "Name fehlt"
-        return (name, birthdate, request.form.get("permissions", "")), None
+        # Türzugang kommt als eigener Schalter, die übrigen Rechte als Freitext
+        perms = [p for p in parse_permissions(request.form.get("permissions", ""))
+                 if p != config.DOOR_PERMISSION]
+        if request.form.get("door_access"):
+            perms.insert(0, config.DOOR_PERMISSION)
+        return (name, birthdate, ",".join(perms)), None
 
     @app.route("/persons/new", methods=["GET", "POST"])
     @login_required

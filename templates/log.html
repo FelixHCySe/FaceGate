@@ -1,23 +1,25 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="row" style="justify-content:space-between;margin:0 0 16px">
-  <h1 style="margin:0">Zugangsprotokoll</h1>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+  <h1>Protokoll</h1>
   <a class="btn secondary" href="{{ url_for('access_log_csv') }}">CSV exportieren</a>
 </div>
-<div class="card">
+<div class="glass list table-scroll">
   <table>
-    <tr><th>Zeit</th><th>Name</th><th>Ähnlichkeit</th><th>Zutritt</th><th>Hinweis</th></tr>
+    <thead><tr><th>Zeit</th><th>Name</th><th>Ähnlichkeit</th><th>Zutritt</th><th>Hinweis</th></tr></thead>
+    <tbody>
     {% for e in log %}
     <tr>
-      <td>{{ e.ts.replace('T', ' ') }}</td>
+      <td class="muted" style="white-space:nowrap">{{ e.ts.replace('T', ' ') }}</td>
       <td>{{ e.name }}</td>
       <td class="muted">{{ '%.2f'|format(e.score) if e.score is not none else '–' }}</td>
-      <td class="{{ 'ok' if e.granted else 'err' }}">{{ 'ja' if e.granted else 'nein' }}</td>
+      <td><span class="pill {{ 'on' if e.granted else ('off' if e.person_id is none else '') }}">{{ 'Ja' if e.granted else 'Nein' }}</span></td>
       <td class="muted">{{ e.note }}</td>
     </tr>
     {% else %}
     <tr><td colspan="5" class="muted">Noch keine Einträge</td></tr>
     {% endfor %}
+    </tbody>
   </table>
 </div>
 {% endblock %}
