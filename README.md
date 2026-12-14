@@ -35,7 +35,7 @@ Kamera ─► YuNet (Gesicht finden) ─► SFace (128-D-Merkmale) ─► Vergle
 |---|---|
 | VCC | Pin 2 (5 V) |
 | GND | Pin 6 (GND) |
-| IN  | Pin 11 (GPIO17) |  
+| IN  | Pin 11 (GPIO17) |
 
 Der Türöffner hängt an COM/NO des Relais mit **eigenem Netzteil** (nie vom Pi versorgen).
 Viele günstige Relaismodule schalten bei LOW – wenn das Relais „verkehrt herum" klickt:
